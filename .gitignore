@@ -1,0 +1,48 @@
+# Dependencies and local tooling
+node_modules/
+/toolcache/
+/history.git/
+
+# Private development documentation
+/README_ASTRA.md
+/AGENTS.md
+/CONTEXT.md
+/DECISIONS.md
+/PROJECT_PLAN.md
+/DESIGN_SYSTEM.md
+/BACKLOG.md
+
+# Build output and packaged extensions
+/dist/
+*.crx
+*.zip
+*.tsbuildinfo
+
+# Private keys and local credentials
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+.npmrc
+
+# Test output and temporary screenshots
+/artifacts/
+/coverage/
+/playwright-report/
+/test-results/
+/small.png
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
