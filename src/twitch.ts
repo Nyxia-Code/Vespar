@@ -4,7 +4,7 @@ export type Session={client:string,token:string,refresh:string,uid:string,checke
 export type Channel={id:number,name:string,login?:string,game:string,title:string,language:string,followed?:number,picture?:string,stream?:{id:string,gameId:string,thumbnail:string,start:number,views:number}}
 export type Snapshot={uid:string,name:string,picture:string,channels:Channel[],at:number,metadataAt:number,profilesAt:number}
 export type View={status:string,snapshot?:Snapshot,authorized:boolean}
-export class Failure extends Error {}
+export class Failure extends Error { retryAt=0 }
 function check(ok:unknown,message='Invalid Twitch response'):asserts ok{
   if(!ok)throw new Failure(message)
 }
@@ -25,7 +25,15 @@ export async function authorize(client:string,redirect:string,launch:(url:string
 }
 async function request(url:string,init:RequestInit){
   const r=await fetch(url,{...init,redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(()=>{throw new Failure('Network failure')})
-  if(!r.ok)throw new Failure(r.status===401?'Expired':r.status===429?'Rate limited':r.status===400&&url===oauth+'token'?'Sign-in expired or invalid':'API failure')
+  if(r.status===429){
+    const failure=new Failure('Rate limited')
+    const reset=Number(r.headers.get('Ratelimit-Reset'))*1000
+    const retry=r.headers.get('Retry-After')
+    failure.retryAt=Math.max(Number.isFinite(reset)?reset:0,
+      retry?(Number.isFinite(+retry)?Date.now()+1000*Number(retry):Date.parse(retry)||0):0)
+    throw failure
+  }
+  if(!r.ok)throw new Failure(r.status===401?'Expired':r.status===400&&url===oauth+'token'?'Sign-in expired or invalid':'API failure')
   return r
 }
 async function exchange(client:string,body:Record<string,string>){
@@ -59,10 +67,14 @@ async function pages(s:Session,path:string,params:URLSearchParams){
   for(;;){
     const res=await request('https://api.twitch.tv/helix/'+path+'?'+params,{headers:{Authorization:'Bearer '+s.token,'Client-Id':s.client}})
     const page=await res.json()
-    check(Array.isArray(page.data))
+    check(Array.isArray(page.data)&&(page.pagination===undefined||page.pagination&&typeof page.pagination==='object'&&!Array.isArray(page.pagination)))
+    if(path==='streams/followed')for(const row of page.data)check(/^\d+$/.test(row.user_id)&&row.id)
     rows.push(...page.data)
     const after=page.pagination?.cursor
-    if(!after)return rows
+    if(after===undefined||after===''){
+      if(path==='channels/followed'&&page.total!==undefined)check(rows.length>=page.total)
+      return rows
+    }
     check(typeof after==='string'&&!seen.has(after))
     seen.add(after);params.set('after',after)
   }
@@ -75,7 +87,7 @@ export async function snapshot(s:Session,prev?:Snapshot,full=false):Promise<Snap
     id:Number(r.broadcaster_id),name:str(r.broadcaster_name),login:str(r.broadcaster_login),followed:Date.parse(str(r.followed_at))
   })))
   const profiles=new Map<number,string>()
-  if(cached&&at-cached.profilesAt<86400000)for(const c of cached.channels)if(c.picture)profiles.set(c.id,c.picture)
+  if(cached&&at-cached.profilesAt<86400000)for(const c of cached.channels)profiles.set(c.id,c.picture??'')
   const unique=new Map(follows.map(c=>[c.id,c]))
   for(const c of unique.values())check(Number.isSafeInteger(c.id)&&c.id>0&&/^[a-z0-9_]+$/i.test(c.login||'')&&Number.isFinite(c.followed))
   const ids=[...unique.keys()].filter(id=>!profiles.has(id))
@@ -97,6 +109,11 @@ export async function snapshot(s:Session,prev?:Snapshot,full=false):Promise<Snap
     const r=streams.get(c.id)
     const ch:Channel={id:c.id,name:c.name,login:c.login,followed:c.followed,picture:profiles.get(c.id),game:'',title:'',language:''}
     if(r){
+      if(r.user_login){
+        check(/^[a-z0-9_]{1,25}$/i.test(str(r.user_login)))
+        ch.login=str(r.user_login)
+        ch.name=str(r.user_name)||ch.name
+      }
       ch.game=str(r.game_name);ch.title=str(r.title);ch.language=str(r.language)
       ch.stream={id:str(r.id),gameId:str(r.game_id),thumbnail:image(r.thumbnail_url),start:Date.parse(str(r.started_at)),views:Number(r.viewer_count)}
       check(ch.stream.id&&Number.isFinite(ch.stream.start)&&Number.isInteger(ch.stream.views))

@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Vespar • Following Manager",
-  "version": "0.4.0",
-  "description": "Manage your Twitch follows and see who is streaming.",
+  "name": "Vespar - Follow Manager for Twitch",
+  "short_name": "Vespar",
+  "homepage_url": "https://github.com/Nyxia-Code/Vespar",
+  "version": "1.0.0",
+  "description": "See who is live on Twitch, organize follows into groups and get optional alerts or open selected streams automatically.",
   "action": {
+    "default_title": "Vespar",
     "default_icon": {
       "16": "icon16.png",
       "32": "icon32.png",
@@ -24,8 +27,14 @@
   "permissions": [
     "identity",
     "storage",
-    "alarms"
+    "alarms",
+    "offscreen"
   ],
+  "optional_permissions": ["notifications"],
+  "optional_host_permissions": ["https://www.twitch.tv/*","https://twitch.tv/*","https://m.twitch.tv/*","https://player.twitch.tv/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; connect-src 'self' https://id.twitch.tv https://api.twitch.tv; img-src 'self' https://static-cdn.jtvnw.net https://static.jtvnw.net"
+  },
   "host_permissions": [
     "https://id.twitch.tv/*",
     "https://api.twitch.tv/*"

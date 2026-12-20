@@ -52,7 +52,7 @@ test('broken storage recovers and migrates partial data',()=>{
   for(let raw of ['{not json','{}','undefined','{"tab":"Live","sort":0,"favorites":[1],"pins":[0]}']){
     const s=loadState({getItem:()=>raw,setItem:(_,next)=>raw=next})
     assert.equal(select(s).length,18)
-    assert.equal(JSON.parse(raw).schemaVersion,1)
+    assert.equal(JSON.parse(raw).schemaVersion,2)
   }
 })
 test('hidden channels excluded from list and group counts',()=>{
@@ -138,4 +138,64 @@ test('preferences follow Twitch IDs across renames and remain account scoped',()
     assert.deepEqual(accountState(storage,'b').pins,[])
     assert.equal(select(restored).length,349)
   }finally{useChannels()}
+})
+
+import {orderedMembers,liveCount as groupCount} from './src/model.ts'
+test('bulk edit retains manual order without mutating other memberships',()=>{
+  const previous=[9,4,2]
+  assert.deepEqual(orderedMembers(previous,[2,3,9,6]),[9,2,3,6])
+  assert.deepEqual(orderedMembers(previous,[]),[])
+  assert.deepEqual(previous,[9,4,2])
+})
+test('overlapping groups have independent ordering, visibility and live counts',()=>{
+  const s=initial()
+  s.priority=false
+  const [a,b]=s.groups
+  a.ids=[24,5,0]
+  b.ids=[0,5,24]
+  a.sort=14
+  b.sort=2
+  b.only=true
+  assert.deepEqual(select(s,'',a).map(c=>c.id),[24,5,0])
+  assert.deepEqual(select(s,'',b).map(c=>c.id),[0,5])
+  assert.equal(groupCount(s,a.ids),2)
+  s.hidden=[5]
+  assert.equal(groupCount(s,a.ids),1)
+  delete s.live[0]
+  assert.deepEqual(select(s,'',b),[])
+  assert.equal(groupCount(s,b.ids),0)
+})
+
+import {backup,restore} from './src/state.ts'
+test('v1 migration keeps layout and preview privacy, rejects unknown versions',()=>{
+  const old=normalize({schemaVersion:1,compact:true,preview:false})
+  assert.equal(old.thumbnails,false)
+  assert.equal(old.compact,true)
+  assert.equal(old.schemaVersion,2)
+  assert.throws(()=>normalize({schemaVersion:3}))
+})
+test('versioned preferences exclude credentials and transient data and isolate accounts',()=>{
+  const s=initial()
+  s.info[0]={nick:'Friend',note:'Remember'}
+  const file=backup({...s,desktop:true,autoEnabled:true,token:'secret',theme:'Midnight'},'demo')
+  assert.ok(!JSON.stringify(file).includes('secret'))
+  assert.ok(!('live' in file.data))
+  const out=restore(file,'demo',s)
+  assert.equal(out.theme,'Midnight')
+  assert.equal(out.info[0].note,'Remember')
+  assert.equal(out.autoEnabled||out.desktop,false)
+  assert.throws(()=>restore(file,'other',s))
+  assert.throws(()=>restore({...file,version:9},'demo',s))
+  assert.equal(restore({version:1,data:{...s,schemaVersion:1}},'demo',s).theme,'Purple pearl')
+})
+test('restore reconciles changed follows and rejects foreign references',()=>{
+  const s=initial(),file=backup(s,'demo')
+  file.data.manual.pop()
+  file.data.manual.push(500)
+  file.data.groups[0].ids.push(500)
+  const out=restore(file,'demo',s)
+  assert.deepEqual(out.manual,s.manual)
+  assert.deepEqual(out.groups,s.groups.map(g=>({...g,sort:undefined,closed:false,notify:false,only:false})))
+  file.data.hidden=[501]
+  assert.throws(()=>restore(file,'demo',s))
 })

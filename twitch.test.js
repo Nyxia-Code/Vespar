@@ -76,8 +76,9 @@ test('worker connects with PKCE, isolates tokens, caches, refreshes, revokes and
    }},
    runtime:{getURL:s=>'chrome-extension://test/'+s,onMessage:{addListener(fn){listener=fn}},onStartup:event,onInstalled:event},
    storage:{local:{async setAccessLevel(o){assert.equal(o.accessLevel,'TRUSTED_CONTEXTS')},async get(){return structuredClone(store)},async set(o){Object.assign(store,structuredClone(o))},async remove(keys){keys.forEach(k=>delete store[k])}}},
-   alarms:{create(){},onAlarm:{addListener(fn){alarm=fn}}}
+   action:{async setBadgeText(){}},alarms:{async get(){},async clear(){},create(){},onAlarm:{addListener(fn){alarm=fn}}}
  }
+ let offline=false
  let badVerifier=false
  t.mock.method(globalThis,'fetch',async(url,init)=>{
   const path=new URL(url).pathname
@@ -92,6 +93,7 @@ test('worker connects with PKCE, isolates tokens, caches, refreshes, revokes and
   if(path.endsWith('/validate'))return response({client_id:client,user_id:'7',scopes:[scope],expires_in:7200},invalid?401:200)
   if(path.endsWith('/revoke')){revoked=true;return response({})}
   if(path.endsWith('/users'))return response({data:[{id:'7',display_name:'Test'}]})
+  if(offline)throw Error("offline")
   batches++
   return response({data:[]},rate?429:200)
  })
@@ -99,6 +101,8 @@ test('worker connects with PKCE, isolates tokens, caches, refreshes, revokes and
  const sender={url:'chrome-extension://test/settings.html'}
  const run=action=>new Promise(resolve=>listener({action},sender,resolve))
  assert.equal(listener({action:'connect'},{url:'https://invalid.test'},()=>{}),false)
+ assert.equal(listener(null,sender,()=>{}),false)
+ assert.equal(listener({action:'disconnect'},{url:'chrome-extension://test/popup.html'},()=>{}),false)
  const v=await run('connect')
  assert.equal(v.snapshot.name,'Test')
  assert.equal(launch.get('client_id'),client)
@@ -111,11 +115,100 @@ test('worker connects with PKCE, isolates tokens, caches, refreshes, revokes and
  const failed=await run('refresh')
  assert.equal(failed.status,'Rate limited')
  assert.equal(failed.snapshot.name,'Test')
- rate=false;invalid=true;alarm({name:'validate'})
+ rate=false;invalid=true;alarm({name:'validate'});await run('configure')
  await run('open');assert.equal(refreshes,1)
+ const previous=structuredClone(store.cache)
+ const before=batches
+ await run('refresh')
+ assert.equal(batches,before,'retry deadline survives validation')
+ store.retryAt=0
+ store.rateLimitUntil=0
+ offline=true
+ assert.equal((await run('refresh')).status,'Network failure')
+ assert.deepEqual(store.cache,previous)
+ assert.equal(store.failures,2)
+ offline=false
+ store.retryAt=0
+ store.cache.at-=3600000
+ alarm({name:'monitor'})
+ alarm({name:'monitor'})
+ await run('configure')
+ assert.equal(store.failures,0)
+ assert.equal(store.status,'')
+ assert.equal(batches,before+1,'missed alarms coalesce')
+ assert.ok(store.cache.at>=previous.at)
  await run('disconnect')
  assert.ok(revoked&&!store.auth&&!store.cache)
  await run('connect')
  assert.ok(store.auth)
  delete globalThis.chrome
+})
+
+import {periods,due,retryTime,transitions} from './src/monitor.ts'
+test('all refresh modes handle a missed alarm after sleep without catch-up polling',()=>{
+  assert.deepEqual(periods,[1,.5,2,5,0])
+  for(const [mode,period] of periods.entries()){
+    assert.equal(due(0,mode,3600000),period>0)
+    assert.equal(due(3600000,mode,3600001),false)
+    if(period)assert.equal(due(0,mode,period*60000),true)
+  }
+})
+test('broadcast baseline, direct replacement, offline, reconnect and account isolation',()=>{
+  const snap=(id,start=1)=>({uid:'7',at:1,channels:[{id:3,stream:id?{id,start}:undefined}]})
+  const a=snap('A'),b=snap('B'),off=snap()
+  let h=transitions(undefined,a)
+  assert.deepEqual(h.started,[])
+  h=transitions(a,b,h)
+  assert.deepEqual(h.started,[3])
+  h=transitions(b,off,h)
+  assert.deepEqual(h.ended,[3])
+  h=transitions(off,b,structuredClone(h))
+  assert.deepEqual(h.started,[])
+  assert.deepEqual(transitions(b,snap('B',2),h).started,[3])
+  assert.deepEqual(transitions(off,{...a,uid:'9'},h).started,[])
+})
+test('backoff grows, caps and honors Twitch reset and Retry-After',async t=>{
+  assert.deepEqual([0,1,2,20].map(i=>retryTime(0,i)),[30000,60000,120000,900000])
+  const reset=Math.ceil(Date.now()/1000)+3600
+  t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429,headers:{'Ratelimit-Reset':String(reset),'Retry-After':'90'}}))
+  await assert.rejects(snapshot(session),e=>retryTime(0,0,e.retryAt)===reset*1000)
+})
+
+test('partial follow lists and invalid pagination never commit an offline snapshot',async t=>{
+  for(const page of [{data:[],total:1},{data:[],pagination:{cursor:false}},{data:[],pagination:[]}]){
+    t.mock.method(globalThis,'fetch',async()=>response(page))
+    await assert.rejects(snapshot(session),/Invalid Twitch response/)
+    t.mock.restoreAll()
+  }
+})
+
+test('missing profile pictures stay cached across live polls and logins update',async t=>{
+  let users=0
+  t.mock.method(globalThis,'fetch',async url=>{
+    const path=new URL(url).pathname
+    if(path.endsWith('/users')){
+      users++
+      return response({data:[{id:'7',display_name:'Owner'}]})
+    }
+    if(path.endsWith('/channels/followed'))return response({data:[{broadcaster_id:'34',broadcaster_login:'original',broadcaster_name:'Original',followed_at:new Date().toISOString()}]})
+    return response({data:[{id:'8',user_id:'34',user_login:'renamed',user_name:'Renamed',viewer_count:1,started_at:new Date().toISOString()}]})
+  })
+  const first=await snapshot(session)
+  const next=await snapshot(session,first)
+  assert.equal(next.channels[0].login,'renamed')
+  assert.equal(next.channels[0].game,'')
+  assert.equal(users,1)
+})
+test('timeouts preserve prior cached stream data and fail without retry loops',async t=>{
+  const previous={uid:'7',at:Date.now(),metadataAt:Date.now(),profilesAt:Date.now(),channels:[]}
+  const before=structuredClone(previous)
+  let requests=0
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    requests++
+    assert.ok(init.signal instanceof AbortSignal)
+    throw new DOMException('Timed out','TimeoutError')
+  })
+  await assert.rejects(snapshot(session,previous),/Network failure/)
+  assert.deepEqual(previous,before)
+  assert.equal(requests,1)
 })

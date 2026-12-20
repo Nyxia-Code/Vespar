@@ -1,3 +1,4 @@
+import {patterns} from '../static/tones.js'
 import type {Channel} from './twitch.ts'
 export const sorts=['Most viewers','Fewest viewers','Name A–Z','Name Z–A','Longest live','Shortest live','Recently live','Oldest live','Game A–Z','Game Z–A','Popular games','Newest follow','Oldest follow','Language','Manual']
 export const tabs=['Live','Favorites','Groups','Following']
@@ -20,10 +21,10 @@ export function useChannels(data?:Channel[]){
 export type Group={ids:number[],name:string,color:string,icon:string,only?:boolean,sort?:number,closed?:boolean,notify?:boolean}
 export const states=['Connected','First launch','Disconnected','Connecting','Loading','Nobody live','No follows','Network failure','API failure','Rate limited','Expired','Cached offline']
 export const symbols=['Orbit','Moon','Gamepad2','Music','Heart','Sparkles']
-export const choices={home:['Last used',...tabs],sort:sorts,secondary:sorts,state:states,interval:['Balanced · 60s','Performance · 30s','Efficiency · 2m'],size:['Standard','Large'],startup:['Ignore existing streams','Include existing streams']}
+export const choices={theme:['Purple pearl','Midnight','High contrast'],cardSize:['Standard','Roomy'],tone:Object.keys(patterns),home:['Last used',...tabs],sort:sorts,secondary:sorts,state:states,interval:['Balanced · 60s','Performance · 30s','Efficiency · 2m','Battery saver \u00b7 5m','Manual'],size:['Standard','Large'],startup:['Ignore existing streams','Include existing streams']}
 export type State=ReturnType<typeof initial>
 export function initial(){
-  const defaults={schemaVersion:1,clock:Date.now(),last:'',compact:false,motion:false,labels:false,offPins:false,badge:false,notify:false,quiet:false,sound:false,enableAuto:false,autoBg:false,from:'22:00',to:'08:00',volume:40,cooldown:3,limit:3,interval:choices.interval[0],startup:choices.startup[0],size:'Standard',tab:'Live',home:'Last used',sort:0,secondary:2,pins:[0,1],favorites:[1,2,3,25],hidden:[] as number[],alerts:[0],auto:[2],manual:channels.map(c=>c.id),
+  const defaults={schemaVersion:2,theme:choices.theme[0],cardSize:choices.cardSize[0],thumbnails:true,clock:Date.now(),last:'',compact:false,motion:false,labels:false,offPins:false,badge:false,notify:false,desktop:false,notifyAll:false,notifyFavorites:false,notifyPins:false,muted:[] as number[],quiet:false,sound:false,tone:choices.tone[0],enableAuto:false,autoEnabled:false,autoBackground:true,autoQuiet:true,from:'22:00',to:'08:00',volume:40,cooldown:3,limit:3,interval:choices.interval[0],startup:choices.startup[0],size:'Standard',tab:'Live',home:'Last used',sort:0,secondary:2,pins:[0,1],favorites:[1,2,3,25],hidden:[] as number[],alerts:[0],auto:[2],manual:channels.map(c=>c.id),
     groups:[{name:'Space crew',color:'#b194ff',icon:'Orbit',ids:[0,5,12,17,24]},{name:'After hours',color:'#ff94b2',icon:'Moon',ids:[1,6,9,22]}] as Group[],
     info:{} as Record<number,{nick:string,note:string}>,live:Object.fromEntries(channels.slice(0,18).map(({id})=>[id,{start:Date.now()-(17+id*47%300)*60000,views:[2841,914,12510,6420,4860][id]??3317-id*181}])),
     state:'Connected',priority:true,offline:true,preview:true,showTitle:true,showGame:true,viewers:true,uptime:true,avatars:true,dots:true,background:false,step:0}
@@ -100,4 +101,10 @@ export function toggle(list:number[],id:number){
 export function move<T>(list:T[],a:T,b:T){
   const i=list.indexOf(b)
   if(i>=0&&list.includes(a))list.splice(i,0,list.splice(list.indexOf(a),1)[0])
+}
+
+export function orderedMembers(previous:number[],selected:number[]){
+  const added=new Set(selected)
+  const retained=previous.filter(id=>added.delete(id))
+  return [...retained,...added]
 }

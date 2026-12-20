@@ -46,3 +46,12 @@ Thumbs.db
 Desktop.ini
 .idea/
 .vscode/
+/Private Docs/
+/Private Keys/
+/Backups/
+/Development Tools/
+/Releases/
+/Screenshots--PNGS/
+*.p8
+*.der
+*.bak

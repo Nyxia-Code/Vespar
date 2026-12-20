@@ -21,144 +21,37 @@ Vespar is designed to stay out of your way while you're gaming, watching streams
 - **Twitch integration** — Connect directly through Twitch's official authorization system.
 - **Dark purple pearl theme** — A clean, dark interface with subtle purple highlights.
 - **Local preferences** — Your settings and channel preferences stay in your browser.
+- **Groups** - Organize channels into overlapping lists with custom colors, icons and ordering.
+- **Background monitoring** - Choose a refresh mode or update manually.
+- **Optional alerts and auto-open** - Pick channels, set quiet hours and limit automatic tabs.
+- **Appearance and backups** - Change themes, preview streams and export account preferences.
 
-## What's Coming
+![Vespar toolbar with fictional channels](store/media/01-live.png)
 
-Vespar is still in active development. Here's what I'm planning to add before the full release:
+## Install or update
 
-- [ ] Custom streamer groups with names, colors, and icons.
-- [ ] Background live stream monitoring.
-- [ ] Live channel count on the extension icon.
-- [ ] Desktop notifications when selected streamers go live.
-- [ ] Automatically open selected channels when they go live.
-- [ ] Notification quiet hours and cooldowns.
-- [ ] Additional appearance customization.
-- [ ] Stream thumbnail previews.
-- [ ] Settings backup and restore.
-- [ ] Chrome Web Store release.
-
-Notifications and automatic stream opening will be completely optional. Nobody wants their browser opening 15 Twitch tabs in the middle of a game.
-
-## Installation
-
-Vespar isn't available on the Chrome Web Store just yet, but you can install it manually for testing.
-
-### Supported Browsers
-
-- Google Chrome
-- Brave
-
-Other Chromium-based browsers may work but haven't been officially tested.
-
-### Manual Installation
-
-1. Obtain or build the extension's `dist` folder.
-2. Open `chrome://extensions/` or `brave://extensions/`.
-3. Enable Developer mode.
-4. Click **Load unpacked**.
-5. Select the `dist` folder.
-6. Pin Vespar to your browser toolbar.
-7. Open Vespar's settings and connect your Twitch account.
-
-Development installations may require additional Twitch OAuth redirect configuration before account connection will work.
+See [installation and troubleshooting](INSTALL.md). Use the GitHub ZIP from [Releases](https://github.com/Nyxia-Code/Vespar/releases) when available. If there is no 1.0.0 release yet, build this checkout instead. The Chrome Web Store package is for developer submission only.
 
 ## Privacy
 
-Vespar is built to run locally without requiring a dedicated server or an additional account.
+Twitch sign-in requests read-only access to follows. Preferences and credentials stay in your browser profile. Optional automatic opening checks Twitch tabs to avoid duplicates. Review the [privacy policy](PRIVACY.md) before connecting. To try the interface without signing in, open Settings > About > Explore demo.
 
-- Uses Twitch's official API.
-- Never asks for your Twitch password.
-- Only requests read access to your Twitch following list.
-- Stores channel preferences locally.
-- Keeps authentication credentials separate from configuration backups.
-- Does not require a dedicated backend.
+## Build and test
 
-Your Twitch account is used to retrieve your followed channels and stream information.
+Use Node.js 22.18 or newer (24 recommended), npm and Python 3.11 or later. From the repository root, run these commands.
 
-## Development Progress
-
-**Current version: 0.4.0**
-
-| Feature | Status |
-|---|---|
-| Core extension | Complete |
-| User interface | Complete |
-| Twitch account integration | Complete |
-| Favorites and pinning | Complete |
-| Sorting and filtering | Complete |
-| Custom groups | Planned |
-| Background monitoring | Planned |
-| Live notifications | Planned |
-| Automatic stream opening | Planned |
-| Final polish | Planned |
-| Chrome Web Store release | Planned |
-
-The current build has passed 20 automated tests and simulated-data browser UI audits in both Chrome and Brave. Normal live Twitch account use has also been tested, although some live API edge cases still need further testing.
-
-For more information, check out the [Roadmap](ROADMAP.md) and [Changelog](CHANGELOG.md).
-
-## Building from Source
-
-Vespar is built with TypeScript, Vite, HTML, and CSS using Chrome's Manifest V3 extension architecture.
-
-### Requirements
-
-- Node.js 22.18 or newer
-- npm
-- Chrome or Brave
-
-### Install Dependencies
-
-```bash
-npm ci
-```
-
-### Development Build
-
-```bash
-npm run dev
-```
-
-### Production Build
-
-```bash
-npm run build
-```
-
-The compiled extension will be located in the `dist` folder.
-
-### Testing
-
-```bash
+~~~sh
+npm ci --ignore-scripts
 npm test
-```
+npm run build -- --github
+~~~
 
-Browser UI audits can also be run using `audit.cjs` with the required Playwright environment configured.
+Load the artifacts/github folder for the stable GitHub extension ID. A standalone default build writes a path-dependent dist folder. The app owner manages Twitch callback registration. Forks should register their own Twitch client and callback and update the build identity and corresponding tests. Never bundle a secret or signing key.
 
-### Twitch API Setup
+Run npm run release to test, build, validate and package both variants into artifacts/releases. See [release guide](store/RELEASE.md), [test coverage](TESTING.md), [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
 
-If you're building Vespar yourself, your unpacked extension may have a different extension ID.
+## Feedback and bug reports
 
-Register the appropriate OAuth callback in the [Twitch Developer Console](https://dev.twitch.tv/console/apps).
+[Open an issue](https://github.com/Nyxia-Code/Vespar/issues) with your browser, extension version and reproduction steps. Redact account details and never post tokens, sign-in URLs or backup files.
 
-The redirect URL should follow this format:
-
-```text
-https://<extension-id>.chromiumapp.org/twitch
-```
-
-Use a public Twitch application with the Browser Extension category. A client secret is not required and should never be included in the extension.
-
-## Feedback and Bug Reports
-
-If you run into a bug or have an idea that would make Vespar better, feel free to open an issue.
-
-When reporting a bug, try to include your browser, extension version, what happened, and how to reproduce it. Screenshots are always helpful.
-
-## About
-
-Vespar is an independently developed project made by someone who spends way too much time on Twitch and wanted a better way to keep track of streamers.
-
-Developed and maintained by **Yelixx** under **Nyxia**.
-
-Vespar is not affiliated with or endorsed by Twitch.
+Developed and maintained by **Yelixx** under **Nyxia**. Vespar is independent of Twitch and is not endorsed by Twitch.
