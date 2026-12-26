@@ -221,3 +221,8 @@ test('invalid rows do not discard valid follows or streams',async t=>{
  assert.equal(channels.length,1)
  assert.equal(channels[0].stream.id,'1')
 })
+test('newly followed live channel is a baseline',()=>{
+ const live={uid:'1',at:2,channels:[{id:2,stream:{id:'s',start:1}}]}
+ assert.deepEqual(transitions({...live,channels:[]},live).started,[])
+ assert.deepEqual(transitions({...live,channels:[{id:2}]},live).started,[2])
+})
