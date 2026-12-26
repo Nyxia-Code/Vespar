@@ -74,7 +74,8 @@ async function run(action:string,input?:Preferences):Promise<View>{
       try{await validate(auth)}
       catch(e){if(!expired(e))throw e;auth=await rotate(auth)}
       if(auth.expires&&auth.expires<Date.now()+60000)auth=await rotate(auth)
-      await db.set({auth})
+      if(action==='validate'&&(status==='Network failure'||status==='API failure'))status=''
+      await db.set({auth,status})
     }
     if(action==='validate'||action==='startup'&&Date.now()<retryAt)return view()
     if(['open','startup','poll','install'].includes(action)){
