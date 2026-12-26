@@ -75,3 +75,15 @@ test('authorized without a snapshot never writes guest preferences',async()=>{
  globalThis.localStorage={getItem:()=>null,setItem:()=>assert.fail('guest write')}
  await requestView('cached');persist(initial());useChannels()
 })
+test('expired session remains visible across opens until disconnect',async()=>{
+ store={auth:session()}
+ let badge
+ chrome.action.setBadgeText=async({text})=>{badge=text}
+ globalThis.fetch=async()=>new Response(null,{status:401})
+ assert.equal((await send('refresh')).status,'Expired')
+ assert.equal((await send('open')).status,'Expired')
+ assert.equal(badge,'!')
+ await send('disconnect')
+ assert.equal(badge,'')
+ assert.equal(store.expired,undefined)
+})
