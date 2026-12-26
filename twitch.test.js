@@ -53,7 +53,7 @@ test('pagination, 100-user batching, cache, deduplication, 2100 channels and sta
    const start=performance.now()
    assert.equal(select(s).length,2100)
    console.log('2100-channel sort in ms',Math.round(performance.now()-start))
-   const storage={getItem:()=>JSON.stringify({...s,pins:[500001,500002]})}
+   const storage={getItem:k=>k==='test'?JSON.stringify({...s,pins:[500001,500002]}):null,setItem(){}}
    useChannels(first.channels.slice(2))
    assert.deepEqual(accountState(storage,'test').pins,[500002])
  }finally{useChannels()}

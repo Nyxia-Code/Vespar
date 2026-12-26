@@ -25,3 +25,5 @@ Use Settings > Twitch Account > Disconnect to clear the active credentials, moni
 ## Contact
 
 For privacy questions use https://github.com/Nyxia-Code/Vespar/issues. Issues are public. Never post access tokens, private notes, exported files or sign-in URLs. Twitch and GitHub operate independently under their respective privacy policies.
+
+Vespar keeps notes, nicknames, group membership, pins, favorites, hidden status, notification choices and auto-open selections locally for missing channels. They return if you follow the channel again on the same account. Reset preferences clears this saved data.

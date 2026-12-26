@@ -335,7 +335,7 @@ dlg.onsubmit=e=>{
     s.groups.forEach((g,i)=>{if(g.ids.includes(id)!==f.getAll('member').includes(String(i)))toggle(g.ids,id)})
   }else{
     const ids=f.getAll('ids').map(Number),old=s.groups[index]?.ids||[]
-    const g:Group={name:String(f.get('name')??'').trim(),color:String(f.get('color')??''),icon:String(f.get('icon')??''),closed:!!s.groups[index]?.closed,ids:orderedMembers(old,ids),only:f.has('only'),notify:f.has('notify'),sort:(form.elements.namedItem('order') as HTMLSelectElement).selectedIndex-1}
+    const g:Group={gid:s.groups[index]?.gid??crypto.randomUUID(),name:String(f.get('name')??'').trim(),color:String(f.get('color')??''),icon:String(f.get('icon')??''),closed:!!s.groups[index]?.closed,ids:orderedMembers(old,ids),only:f.has('only'),notify:f.has('notify'),sort:(form.elements.namedItem('order') as HTMLSelectElement).selectedIndex-1}
     if(!g.name)return
     if(g.sort===-1)delete g.sort
     if(s.groups[index])s.groups[index]=g
@@ -423,7 +423,7 @@ document.onclick=e=>{
       return toast('Demo alert · NovaVale is live')
     }
     case 'reset':for(const k in rows.Appearance)Object.assign(s,{[k]:initial()[k as keyof State]});break
-    case 'delete':if(confirm('Erase current preferences, groups and notes?')){s=demo?initial():{...initial(),live:s.live,state:s.state};save(true);localStorage.removeItem(key+'-recovery')}break
+    case 'delete':if(confirm('Erase current preferences, groups and notes?')){s=demo?initial():{...initial(),live:s.live,state:s.state};save(true);localStorage.removeItem(key+'-recovery');localStorage.removeItem(key+'-orphans')}break
     case 'export':{
       const a=document.createElement('a')
       a.download='vespar-preferences.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(backup(s,key))],{type:'application/json'}))

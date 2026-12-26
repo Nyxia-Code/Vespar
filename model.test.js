@@ -199,3 +199,26 @@ test('restore reconciles changed follows and rejects foreign references',()=>{
   file.data.hidden=[501]
   assert.throws(()=>restore(file,'demo',s))
 })
+test('missing follows retain account data through save and group reorder',()=>{
+ const db=new Map(),store={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
+ try{
+  useChannels([{id:9}])
+  const s=initial()
+  for(const k of ['pins','favorites','hidden','alerts','auto','muted'])s[k]=[9]
+  s.info[9]={nick:'x',note:'keep'}
+  s.groups=[{name:'A',ids:[9],color:'#aaaaaa',icon:'Orbit'},{name:'B',ids:[],color:'#bbbbbb',icon:'Orbit'}]
+  store.setItem('a',JSON.stringify(s))
+  useChannels([])
+  const absent=accountState(store,'a')
+  absent.groups.reverse();absent.groups[1].name='C'
+  store.setItem('a',JSON.stringify(absent))
+  useChannels([{id:9}])
+  const back=accountState(store,'a')
+  assert.deepEqual(back.info,s.info)
+  for(const k of ['pins','favorites','hidden','alerts','auto','muted'])assert.deepEqual(back[k],[9])
+  assert.deepEqual(back.groups.map(g=>g.ids),[[],[9]])
+  store.setItem('a',JSON.stringify(initial()))
+  store.removeItem('a-orphans')
+  assert.deepEqual(accountState(store,'a').info,{})
+ }finally{useChannels()}
+})
