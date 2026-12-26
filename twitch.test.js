@@ -212,3 +212,12 @@ test('timeouts preserve prior cached stream data and fail without retry loops',a
   assert.deepEqual(previous,before)
   assert.equal(requests,1)
 })
+test('invalid rows do not discard valid follows or streams',async t=>{
+ const date=new Date().toISOString()
+ t.mock.method(globalThis,'fetch',async url=>url.includes('/users?')?response({data:[{id:'7',display_name:'Owner'}]}):
+ url.includes('/channels/')?response({total:3,data:[null,{broadcaster_id:'3',broadcaster_login:'',followed_at:date},{broadcaster_id:'4',broadcaster_login:'good',followed_at:date}]}):
+ response({data:[{},null,{id:'1',user_id:'4',viewer_count:1,started_at:date},{user_id:'4'}]}))
+ const {channels}=await snapshot(session)
+ assert.equal(channels.length,1)
+ assert.equal(channels[0].stream.id,'1')
+})
