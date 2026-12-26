@@ -226,15 +226,14 @@ function options(){
         '<p>Hidden channels are skipped. Closing a stream keeps it closed for that broadcast. Starts during quiet hours or above the limit are skipped.</p>'+
         btn('page:Notifications',s.quiet?'Quiet hours '+s.from+' to '+s.to:'Set quiet hours')+
         '<h3>Selected channels ('+selected.size+')</h3>'+
-        channels.filter(c=>selected.has(c.id)).map(c=>'<div class="line"><b>'+esc(c.name)+'</b>'+btn('auto:'+c.id,'Remove')+'</div>').join('')+
-        btn('channels','Choose channels','','accent')
+        channels.filter(c=>selected.has(c.id)).map(c=>'<div class="line"><b>'+esc(c.name)+'</b>'+btn('auto:'+c.id,'Remove')+'</div>').join('')
       break
     }
     case 'Privacy':extra='<p>Preferences, notes, groups and Twitch cache stay in this browser. Tokens are stored separately in local extension storage. Disconnect in Twitch Account to clear credentials.</p><p><a href="privacy.txt" target="_blank" rel="noopener">Read the privacy policy</a></p>'+btn('reset','Reset appearance')+btn('delete','Reset preferences','','warn');break
     case 'Backup and Restore':extra='<h3>Save your setup</h3><p>Includes groups, channel notes and preferences. Excludes credentials and live data. Keep the file private and restore it on the same account.</p>'+btn('export','Export preferences','','accent')+'<label class="line">Restore preferences<input type="file" accept=".json"></label>';break
     case 'About':extra='<h3>Vespar '+esc(api?.runtime?.getManifest?.().version??'')+'</h3><p>Connect Twitch to load your follows. Right-click any channel for shortcuts. Demo mode uses fictional names.</p><p>Twitch data is requested directly from Twitch. Developed by Yelixx at Nyxia. Independent of Twitch.</p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/Nyxia-Code/Vespar">GitHub</a> &middot; <a target="_blank" rel="noopener noreferrer" href="https://github.com/Nyxia-Code/Vespar/issues">Support</a> &middot; <a target="_blank" rel="noopener noreferrer" href="https://github.com/Nyxia-Code/Vespar/blob/main/CHANGELOG.md">Changelog</a></p><a href="Lucide-LICENSE.txt">Lucide icon license</a>'+(view.authorized?'':btn('previewMode',demo?'Exit demo':'Explore demo'));break
   }
-  return `<aside><header>${brand}</header>${Object.entries(pages).map(([p,i])=>btn('page:'+p,p,i,page===p?'active':'',p)).join('')}</aside><div class="panel"><small>VESPAR &nbsp; / &nbsp; SETTINGS</small><h1>${page}</h1>${page==='Twitch Account'&&!view.authorized?'':'<p>Changes save locally. '+(demo?'All account and stream data is simulated.':'Twitch access is read-only.')+'</p>'}<section>${Object.entries(page==='Twitch Account'?{}:page==='About'&&demo?rows['Twitch Account']:rows[page]||{}).map(field).join('')}${extra}</section></div>`
+  return `<aside><header>${brand}</header>${Object.entries(pages).map(([p,i])=>btn('page:'+p,p,i,page===p?'active':'',p)).join('')}</aside><div class="panel"><small>VESPAR &nbsp; / &nbsp; SETTINGS</small><h1>${page}</h1>${page==='Twitch Account'&&!view.authorized?'':'<p>Changes save locally. '+(demo?'All account and stream data is simulated.':'Twitch access is read-only.')+'</p>'}<section>${page==='Auto-open'?btn('channels','Choose channels','','accent'):''}${Object.entries(page==='Twitch Account'?{}:page==='About'&&demo?rows['Twitch Account']:rows[page]||{}).map(field).join('')}${extra}</section></div>`
 }
 let lastPage=''
 function render(){
