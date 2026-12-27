@@ -25,8 +25,13 @@ function recover(){
     location.reload()
   }
 }
-window.addEventListener('error',recover)
-window.addEventListener('unhandledrejection',recover)
+let starting=true
+function reportFailure(){
+  console.error('Vespar encountered an unexpected error')
+  if(starting)recover()
+}
+window.addEventListener('error',reportFailure)
+window.addEventListener('unhandledrejection',reportFailure)
 function hashPage(){
   try{return decodeURIComponent(location.hash.slice(1))||'General'}catch{return 'General'}
 }
@@ -237,6 +242,10 @@ function options(){
 }
 let lastPage=''
 function render(){
+  try{renderContent();starting=false}
+  catch{recover()}
+}
+function renderContent(){
   resetBatches()
   document.body.dataset.theme=s.theme
   document.body.classList.toggle('roomy',s.cardSize==='Roomy')
@@ -599,7 +608,7 @@ async function checkPermissions(){
   save()
 }
 function start(){
-  api?.permissions?.onRemoved.addListener(()=>void checkPermissions().then(render).catch(recover))
+  api?.permissions?.onRemoved.addListener(()=>void checkPermissions().then(render).catch(reportFailure))
   watch(()=>{
     if(busy||drag||dlg.open||document.activeElement?.matches('input,select,textarea'))return false
     if(!demo)void fetchView('cached')
@@ -643,5 +652,5 @@ async function fetchView(action:string){
     render()
     if(focused&&document.activeElement===document.body)main.querySelector<HTMLElement>('[data-act="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true})
     configure(s)
-  }catch{recover()}finally{main.removeAttribute('aria-busy')}
+  }catch{reportFailure()}finally{main.removeAttribute('aria-busy')}
 }
