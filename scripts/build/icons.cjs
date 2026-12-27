@@ -1,5 +1,6 @@
 const {chromium}=require('playwright')
 const fs=require('node:fs')
+process.chdir(require('../paths.cjs').source)
 ;(async()=>{
   const browser=await chromium.launch({channel:'chrome'})
   try{

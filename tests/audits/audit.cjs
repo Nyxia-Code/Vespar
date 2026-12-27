@@ -1,5 +1,5 @@
-const paths=require('./paths.cjs')
-process.chdir(__dirname)
+const paths=require('../../scripts/paths.cjs')
+process.chdir(require('node:path').resolve(__dirname,'../..'))
 const {chromium}=require('playwright')
 require('node:fs').mkdirSync(paths.artifacts,{recursive:true})
 const assert=require('node:assert/strict')

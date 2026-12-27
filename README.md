@@ -30,7 +30,7 @@ Vespar is designed to stay out of your way while you're gaming, watching streams
 
 ## Install or update
 
-See [installation and troubleshooting](INSTALL.md). Use the GitHub ZIP from [Releases](https://github.com/Nyxia-Code/Vespar/releases) when available. If there is no 1.0.0 release yet, build this checkout instead. The Chrome Web Store package is for developer submission only.
+See [installation and troubleshooting](documentation/INSTALL.md). Use the GitHub ZIP from [Releases](https://github.com/Nyxia-Code/Vespar/releases) when available. If there is no 1.0.0 release yet, build this checkout instead. The Chrome Web Store package is for developer submission only.
 
 ## Privacy
 
@@ -48,7 +48,7 @@ npm run build -- --github
 
 Load the artifacts/github folder for the stable GitHub extension ID. A standalone default build writes a path-dependent dist folder. The app owner manages Twitch callback registration. Forks should register their own Twitch client and callback and update the build identity and corresponding tests. Never bundle a secret or signing key.
 
-Run npm run release to test, build, validate and package both variants into artifacts/releases. See [release guide](store/RELEASE.md), [test coverage](TESTING.md), [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
+Run npm run release to test, build, validate and package both variants into artifacts/releases. See [release guide](store/RELEASE.md), [test coverage](documentation/TESTING.md), [roadmap](documentation/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Feedback and bug reports
 

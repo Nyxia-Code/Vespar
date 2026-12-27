@@ -7,7 +7,7 @@ Run npm ci --ignore-scripts, then npm run release. Use the manual Build Vespar r
 - GitHub ZIP — stable public key, ID iddpgahhmialbdjcmjjpnjankilhgggh. Keep https://iddpgahhmialbdjcmjjpnjankilhgggh.chromiumapp.org/twitch registered.
 - ChromeStore ZIP — no development key. Only upload this archive to the developer dashboard after authorization. Once the dashboard assigns an ID, add https://STORE_ID.chromiumapp.org/twitch to the same Twitch application, substituting the actual ID. Keep the GitHub callback. Verify live sign-in, disconnect and reconnect before submission.
 
-In a standalone checkout, builds are in artifacts/github and artifacts/store and ZIPs in artifacts/releases. Run node icons.cjs only to regenerate branded icons from static/mark.svg. Run node store/capture.cjs after building the GitHub target to regenerate demo listing images with local Chrome. Keep listing assets out of the install archives.
+In a standalone checkout, builds are in artifacts/github and artifacts/store and ZIPs in artifacts/releases. Run node scripts/build/icons.cjs only to regenerate branded icons from static/mark.svg. Run node store/capture.cjs after building the GitHub target to regenerate demo listing images with local Chrome. Keep listing assets out of the install archives.
 
 ## Review and approval
 

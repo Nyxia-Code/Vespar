@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initial} from './src/model.ts'
-import {normalize} from './src/state.ts'
-import {eligible,quiet,rules,destination,content} from './src/alerts.ts'
-import {deliver,listen} from './src/desktop.ts'
+import {initial} from '../../src/model.ts'
+import {normalize} from '../../src/state.ts'
+import {eligible,quiet,rules,destination,content} from '../../src/alerts.ts'
+import {deliver,listen} from '../../src/desktop.ts'
 const state=()=>({...initial(),desktop:true,alerts:[1],favorites:[2],pins:[3]})
 const now=Date.now()
 const check=(s,entries={})=>eligible(rules(s),s.hidden,[1,2,3,4,4],{1:'a',2:'b',3:'c',4:'d'},{uid:'7',entries},now)
@@ -64,7 +64,7 @@ test('desktop payload, image fallback, silent default and click handling',async 
   assert.match(await deliver('7',[channel],0),/Allow notifications/)
 })
 
-import {patterns} from './static/tones.js'
+import {patterns} from '../../static/tones.js'
 test('six distinct tones, legacy default, backup validation and worker selection',()=>{
   assert.equal(normalize({sound:true}).tone,'Classic chime')
   assert.equal(new Set(Object.values(patterns).map(p=>JSON.stringify(p))).size,6)

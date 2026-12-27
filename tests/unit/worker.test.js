@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initial,useChannels} from './src/model.ts'
-import {accountState,normalize} from './src/state.ts'
-import {rules} from './src/alerts.ts'
-import {automation} from './src/auto.ts'
-import {requestView,persist} from './src/account.ts'
+import {initial,useChannels} from '../../src/model.ts'
+import {accountState,normalize} from '../../src/state.ts'
+import {rules} from '../../src/alerts.ts'
+import {automation} from '../../src/auto.ts'
+import {requestView,persist} from '../../src/account.ts'
 let alarm,store={},receive,removed,alarms={},calls=0
 const event={addListener(){}}
 const session=()=>({uid:'1',token:'mock',client:'mock',checked:Date.now()})
@@ -21,7 +21,7 @@ globalThis.chrome={
  }}
 }
 store.auth=session()
-await import('./src/worker.ts')
+await import('../../src/worker.ts')
 const ok=async url=>{calls++;return Response.json({data:url.includes('/users?')?[{id:'1',display_name:'Test'}]:[]})}
 test('worker wake restores both alarms without opening a popup',async()=>{
  await new Promise(resolve=>setImmediate(resolve))

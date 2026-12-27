@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const path=require('node:path')
 const fs=require('node:fs')
-const paths=require('./paths.cjs')
+const paths=require('../../scripts/paths.cjs')
 const browser=process.env.BRAVE?'Brave':'Chrome'
 async function run(){
  const ctx=await chromium.launchPersistentContext('',{viewport:{width:420,height:580},channel:'chrome',executablePath:process.env.BRAVE,ignoreDefaultArgs:['--disable-extensions'],args:['--enable-unsafe-extension-debugging','--host-resolver-rules=MAP *.twitch.tv ~NOTFOUND']})

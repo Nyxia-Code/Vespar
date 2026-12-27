@@ -23,4 +23,4 @@ If switching to a different installation ID, export first, disconnect the old co
 - Check notification permissions, operating system focus settings, refresh mode and quiet hours if alerts do not arrive. Manual mode checks streams on demand.
 - To remove access, choose Disconnect under Twitch Account and check Twitch Connections. Removing Vespar clears the browser installation's data. Delete backups separately.
 
-[Privacy](PRIVACY.md) · [Support](https://github.com/Nyxia-Code/Vespar/issues)
+[Privacy](../PRIVACY.md) · [Support](https://github.com/Nyxia-Code/Vespar/issues)

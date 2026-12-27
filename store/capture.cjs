@@ -1,7 +1,7 @@
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path')
 const out=path.join(__dirname,'media')
-const folder=process.argv[2]||require('../paths.cjs').github
+const folder=process.argv[2]||require('../scripts/paths.cjs').github
 fs.mkdirSync(out,{recursive:true})
 const mark='data:image/svg+xml;base64,'+fs.readFileSync(path.join(folder,'mark.svg')).toString('base64')
 async function run(){

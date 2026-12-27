@@ -1,7 +1,7 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
-const folder=process.env.VESPAR_QA_DIR||require('./paths.cjs').dist
+const folder=process.env.VESPAR_QA_DIR||require('../../scripts/paths.cjs').dist
 async function check(){
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'vespar-monitor-'))
   try{

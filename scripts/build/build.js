@@ -1,12 +1,12 @@
 const github = process.argv.includes('--github')
-import paths from './paths.cjs'
+import paths from '../paths.cjs'
 import {createPublicKey,createHash} from 'node:crypto'
-process.chdir(import.meta.dirname)
+process.chdir(paths.source)
 const store=process.argv.includes('--store')
 if(store&&github)throw Error('Choose one package target')
 const output = store ? paths.store : github ? paths.github : paths.dist
 function publicKey(){
-  const key = fs.readFileSync('github-public-key.txt','utf8').trim()
+  const key = fs.readFileSync('scripts/build/github-public-key.txt','utf8').trim()
   const der = Buffer.from(key,'base64')
   const pub = createPublicKey({key:der,format:'der',type:'spki'})
   const id = createHash('sha256').update(der).digest('hex').slice(0,32)
