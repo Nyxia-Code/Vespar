@@ -3,7 +3,7 @@
   "name": "Vespar - Follow Manager for Twitch",
   "short_name": "Vespar",
   "homepage_url": "https://github.com/Nyxia-Code/Vespar",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "See who is live on Twitch, organize follows into groups and get optional alerts or open selected streams automatically.",
   "action": {
     "default_title": "Vespar",
