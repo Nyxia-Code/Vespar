@@ -22,8 +22,8 @@ Vespar uses data only to provide the features described above. Vespar does not s
 
 Use Settings > Twitch Account > Disconnect to clear the active credentials, monitoring records and cache. Vespar also requests token revocation from Twitch. If that fails, remove access in Twitch Connections. Disconnecting preserves preferences. For full removal of the Twitch authorization, remove Vespar in Twitch Connections. If stored preferences are damaged, Vespar retains one local recovery copy of the original account settings. Resetting that account’s preferences also deletes its recovery copy. Use Settings > Privacy > Reset preferences while connected to reset the current account. Remove the extension to clear its browser-local data for all accounts. Delete exported files and clear any system notification history separately.
 
+Vespar keeps notes, nicknames, group membership, pins, favorites, hidden status, notification choices and auto-open selections locally for missing channels. They return if you follow the channel again on the same account. Reset preferences clears this saved data.
+
 ## Contact
 
 For privacy questions use https://github.com/Nyxia-Code/Vespar/issues. Issues are public. Never post access tokens, private notes, exported files or sign-in URLs. Twitch and GitHub operate independently under their respective privacy policies.
-
-Vespar keeps notes, nicknames, group membership, pins, favorites, hidden status, notification choices and auto-open selections locally for missing channels. They return if you follow the channel again on the same account. Reset preferences clears this saved data.

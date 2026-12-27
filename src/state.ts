@@ -91,7 +91,20 @@ export function merge(base:State,local:State,current:State){
 
 type Orphan={flags:string[],groups:string[],info?:State['info'][number]}
 function orphans(storage:Storage,key:string):Record<string,Orphan>{
-  const entries=JSON.parse(storage.getItem(key+'-orphans')||'{}')
+  const raw=storage.getItem(key+'-orphans')
+  if(!raw)return {}
+  try{return parseOrphans(raw)}
+  catch{
+    storage.setItem(key+'-orphans-recovery',raw)
+    storage.removeItem(key+'-orphans')
+    return {}
+  }
+}
+export function clearSavedExtras(storage:Storage,key:string){
+  for(const suffix of ['-recovery','-orphans','-orphans-recovery'])storage.removeItem(key+suffix)
+}
+function parseOrphans(raw:string):Record<string,Orphan>{
+  const entries=JSON.parse(raw)
   ensure(entries&&typeof entries==='object'&&!Array.isArray(entries))
   for(const [id,row] of Object.entries<Orphan>(entries)){
     ensure(Number.isSafeInteger(+id)&&String(+id)===id&&Array.isArray(row.flags)&&Array.isArray(row.groups))

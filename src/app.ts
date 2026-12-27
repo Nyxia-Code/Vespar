@@ -3,7 +3,7 @@ import {playTone} from '../static/tones.js'
 import {due} from './monitor.ts'
 import {configure,watch,view,key,read,persist,requestView,busy} from './account.ts'
 import {byId,demo,useChannels,matches,type Filters} from './model.ts'
-import {backup,restore,merge} from './state.ts'
+import {backup,restore,merge,clearSavedExtras} from './state.ts'
 import {states,choices,symbols,liveCount,channels,initial,select,sorts,tabs,refresh,toggle,move,orderedMembers} from './model.ts'
 import type {State,Group} from './model.ts'
 const $=(q:string)=>document.querySelector<HTMLElement>(q)!
@@ -432,7 +432,7 @@ document.onclick=e=>{
       return toast('Demo alert · NovaVale is live')
     }
     case 'reset':for(const k in rows.Appearance)Object.assign(s,{[k]:initial()[k as keyof State]});break
-    case 'delete':if(confirm('Erase current preferences, groups and notes?')){s=demo?initial():{...initial(),live:s.live,state:s.state};save(true);localStorage.removeItem(key+'-recovery');localStorage.removeItem(key+'-orphans')}break
+    case 'delete':if(confirm('Erase current preferences, groups and notes?')){s=demo?initial():{...initial(),live:s.live,state:s.state};save(true);clearSavedExtras(localStorage,key)}break
     case 'export':{
       const a=document.createElement('a')
       a.download='vespar-preferences.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(backup(s,key))],{type:'application/json'}))
