@@ -28,7 +28,7 @@ async function run(){
     await p.evaluate(async n=>{
       const now=Date.now(),uid=String(100+n)
       const channels=Array.from({length:n},(_,i)=>({id:i+1,name:'Fixture'+String(i).padStart(4,'0'),login:'fixture'+i,followed:now-i,game:i%3?'Music':'',language:'en',title:i===0?'Long '.repeat(1000):'Stream '+i,...(i<Math.ceil(n/10)?{stream:{id:String(i+1),start:now-10000,views:i+3,thumbnail:''}}:{})}))
-      localStorage.setItem('vesper-account-'+uid,JSON.stringify({tab:'Following'}))
+      localStorage.setItem('vesper-account-'+uid,JSON.stringify({tab:'Following',home:'Following'}))
       await chrome.storage.local.set({auth:{uid,token:'test-only',checked:now},cache:{uid,name:'Demo',at:now,metadataAt:now,profilesAt:now,channels}})
     },n)
     await p.goto(base+'popup.html')
