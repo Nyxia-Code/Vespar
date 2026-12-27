@@ -169,6 +169,13 @@ export function backup(s:State,account:string){
   const {live,clock,last,step,state,...data}=normalize(s)
   return {version:2,account,data:structuredClone(data)}
 }
+// Frozen 1.0.0 export fields. Later preferences inherit initial() defaults.
+export const requiredV2=Object.freeze((
+  'schemaVersion theme cardSize thumbnails compact motion labels offPins badge notify desktop notifyAll notifyFavorites '+
+  'notifyPins muted quiet sound tone enableAuto autoEnabled autoBackground autoQuiet from to volume cooldown limit '+
+  'interval startup size tab home sort secondary pins favorites hidden alerts auto manual groups info priority offline '+
+  'preview showTitle showGame viewers uptime avatars dots background'
+).split(' '))
 export function restore(input:unknown,account:string,current:State){
   ensure(input&&typeof input==='object')
   const {version,account:owner,data}=input as ReturnType<typeof backup>
@@ -177,7 +184,7 @@ export function restore(input:unknown,account:string,current:State){
   if(version===1)ensure(data.schemaVersion===undefined||data.schemaVersion===1)
   if(version===2){
     ensure(owner===account&&data.schemaVersion===2)
-    for(const k of Object.keys(backup(initial(),account).data))ensure(Object.hasOwn(data,k))
+    for(const k of requiredV2)ensure(Object.hasOwn(data,k))
   }
   // Validate saved references against the original roster before reconciling it.
   const original=data.manual

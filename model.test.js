@@ -222,3 +222,12 @@ test('missing follows retain account data through save and group reorder',()=>{
   assert.deepEqual(accountState(store,'a').info,{})
  }finally{useChannels()}
 })
+test('v2 requires the frozen 1.0.0 field set, not later defaults',async()=>{
+ const {requiredV2}=await import('./src/state.ts')
+ const file=backup(initial(),'owner')
+ assert.ok(requiredV2.every(k=>Object.hasOwn(file.data,k)))
+ assert.equal(requiredV2.includes('futureSetting'),false)
+ assert.doesNotThrow(()=>restore(file,'owner',initial()))
+ delete file.data.pins
+ assert.throws(()=>restore(file,'owner',initial()))
+})
