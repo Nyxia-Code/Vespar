@@ -3,7 +3,7 @@ import {playTone} from '../static/tones.js'
 import {due} from './monitor.ts'
 import {configure,watch,view,key,read,persist,requestView,busy} from './account.ts'
 import {byId,demo,useChannels,matches,type Filters} from './model.ts'
-import {backup,restore,merge} from './state.ts'
+import {backup,restore,merge,clearSavedExtras} from './state.ts'
 import {states,choices,symbols,liveCount,channels,initial,select,sorts,tabs,refresh,toggle,move,orderedMembers} from './model.ts'
 import type {State,Group} from './model.ts'
 const $=(q:string)=>document.querySelector<HTMLElement>(q)!
@@ -25,8 +25,13 @@ function recover(){
     location.reload()
   }
 }
-window.addEventListener('error',recover)
-window.addEventListener('unhandledrejection',recover)
+let starting=true
+function reportFailure(){
+  console.error('Vespar encountered an unexpected error')
+  if(starting)recover()
+}
+window.addEventListener('error',reportFailure)
+window.addEventListener('unhandledrejection',reportFailure)
 function hashPage(){
   try{return decodeURIComponent(location.hash.slice(1))||'General'}catch{return 'General'}
 }
@@ -237,6 +242,10 @@ function options(){
 }
 let lastPage=''
 function render(){
+  try{renderContent();starting=false}
+  catch{recover()}
+}
+function renderContent(){
   resetBatches()
   document.body.dataset.theme=s.theme
   document.body.classList.toggle('roomy',s.cardSize==='Roomy')
@@ -335,7 +344,7 @@ dlg.onsubmit=e=>{
     s.groups.forEach((g,i)=>{if(g.ids.includes(id)!==f.getAll('member').includes(String(i)))toggle(g.ids,id)})
   }else{
     const ids=f.getAll('ids').map(Number),old=s.groups[index]?.ids||[]
-    const g:Group={name:String(f.get('name')??'').trim(),color:String(f.get('color')??''),icon:String(f.get('icon')??''),closed:!!s.groups[index]?.closed,ids:orderedMembers(old,ids),only:f.has('only'),notify:f.has('notify'),sort:(form.elements.namedItem('order') as HTMLSelectElement).selectedIndex-1}
+    const g:Group={gid:s.groups[index]?.gid??crypto.randomUUID(),name:String(f.get('name')??'').trim(),color:String(f.get('color')??''),icon:String(f.get('icon')??''),closed:!!s.groups[index]?.closed,ids:orderedMembers(old,ids),only:f.has('only'),notify:f.has('notify'),sort:(form.elements.namedItem('order') as HTMLSelectElement).selectedIndex-1}
     if(!g.name)return
     if(g.sort===-1)delete g.sort
     if(s.groups[index])s.groups[index]=g
@@ -423,7 +432,7 @@ document.onclick=e=>{
       return toast('Demo alert · NovaVale is live')
     }
     case 'reset':for(const k in rows.Appearance)Object.assign(s,{[k]:initial()[k as keyof State]});break
-    case 'delete':if(confirm('Erase current preferences, groups and notes?')){s=demo?initial():{...initial(),live:s.live,state:s.state};save(true);localStorage.removeItem(key+'-recovery')}break
+    case 'delete':if(confirm('Erase current preferences, groups and notes?')){s=demo?initial():{...initial(),live:s.live,state:s.state};save(true);clearSavedExtras(localStorage,key)}break
     case 'export':{
       const a=document.createElement('a')
       a.download='vespar-preferences.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(backup(s,key))],{type:'application/json'}))
@@ -599,7 +608,7 @@ async function checkPermissions(){
   save()
 }
 function start(){
-  api?.permissions?.onRemoved.addListener(()=>void checkPermissions().then(render).catch(recover))
+  api?.permissions?.onRemoved.addListener(()=>void checkPermissions().then(render).catch(reportFailure))
   watch(()=>{
     if(busy||drag||dlg.open||document.activeElement?.matches('input,select,textarea'))return false
     if(!demo)void fetchView('cached')
@@ -643,5 +652,5 @@ async function fetchView(action:string){
     render()
     if(focused&&document.activeElement===document.body)main.querySelector<HTMLElement>('[data-act="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true})
     configure(s)
-  }catch{recover()}finally{main.removeAttribute('aria-busy')}
+  }catch{reportFailure()}finally{main.removeAttribute('aria-busy')}
 }

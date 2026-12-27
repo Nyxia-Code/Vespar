@@ -1,6 +1,6 @@
 import {automation} from './auto.ts'
 import {rules} from './alerts.ts'
-import {accountState,loadState} from './state.ts'
+import {pruneReturned,accountState,loadState} from './state.ts'
 import {initial,choices,channels,demo,useChannels,type State} from './model.ts'
 import type {View} from './twitch.ts'
 
@@ -22,6 +22,7 @@ export function read(){
 export function persist(s:State){
   if(!demo&&!view.snapshot)return
   localStorage.setItem(key,JSON.stringify(demo?s:{...s,live:{},clock:0,last:''}))
+  if(!demo)pruneReturned(localStorage,key)
 }
 export async function requestView(action:string){
   busy=true

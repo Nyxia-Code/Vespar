@@ -9,7 +9,7 @@ npm run release
 npm audit
 ~~~
 
-Release runs 53 Node tests, strict TypeScript checks, both builds, package allowlist checks, ZIP extraction and byte comparisons. Regression tests cover retry timing, OAuth errors, alarm recovery, permission removal, damaged preferences and account isolation.
+Release runs the Node tests, strict TypeScript checks, both builds, package allowlist checks, ZIP extraction and byte comparisons. Regression tests cover retry timing, OAuth errors, alarm recovery, permission removal, damaged preferences and account isolation.
 
 ## Browser audits
 

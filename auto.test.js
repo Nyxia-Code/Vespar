@@ -9,7 +9,7 @@ function fixture(){
   const s=normalize({auto:[1,2,3],autoEnabled:true})
   const prefs={uid,auto:automation(s),hidden:[],rules:rules(s)}
   const snap={uid,channels:['one','two','three','four'].map((login,i)=>({id:i+1,login,stream:{id:'s'+i,start:100}}))}
-  const history=transitions({uid,channels:[]},snap)
+  const history=transitions({uid,channels:snap.channels.map(({id})=>({id}))},snap)
   const opened={uid,tabs:{},handled:{}}
   const decide=(boot=false)=>plan(snap,history,prefs,opened,boot,new Date(2026,11,18,23))
   return {prefs,snap,history,opened,decide}

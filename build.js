@@ -32,6 +32,7 @@ await build({input:{app:'src/app.ts',worker:'src/worker.ts'},platform:'browser',
   output:{dir:output,format:'esm',minify:true,entryFileNames:chunk=>chunk.name==='worker'?'worker.js':'assets/app.js',chunkFileNames:'assets/monitor.js'}})
 fs.copyFileSync('src/style.css',output+'/assets/app.css')
 fs.cpSync('static',output,{recursive:true})
+fs.copyFileSync('LICENSE',output+'/LICENSE.txt')
 fs.copyFileSync('PRIVACY.md',output+'/privacy.txt')
 fs.copyFileSync('manifest.template.json',output+'/manifest.json')
 

@@ -4,7 +4,7 @@ import {deliver,listen} from './desktop.ts'
 import {authorize,Failure,renew,revoke,snapshot,validate,type Session,type Snapshot,type View} from './twitch.ts'
 import {validPrefs,periods,transitions,retryTime,due,type Preferences,type History} from './monitor.ts'
 type Message={action:string,prefs?:Preferences}
-type Store={opened?:Opened,boot?:boolean,ledger?:Ledger,prefs?:Preferences,history?:History,failures?:number,rateLimitUntil?:number,retryAt?:number,auth?:Session,cache?:Snapshot,status?:string}
+type Store={expired?:boolean,opened?:Opened,boot?:boolean,ledger?:Ledger,prefs?:Preferences,history?:History,failures?:number,rateLimitUntil?:number,retryAt?:number,auth?:Session,cache?:Snapshot,status?:string}
 declare const chrome:{
   storage:{local:{get(keys:string[]):Promise<Store>,set(data:Store):Promise<void>,remove(keys:string[]):Promise<void>,setAccessLevel(o:{accessLevel:string}):Promise<void>}},
   permissions:{onRemoved:{addListener(fn:()=>void):void},contains(o:{origins?:string[],permissions?:string[]}):Promise<boolean>}
@@ -19,8 +19,8 @@ const expired=(e:unknown)=>e instanceof Failure&&['Expired','Sign-in expired or 
 async function run(action:string,input?:Preferences):Promise<View>{
   await ready
   const client='5p2y62vjg6i0xbu4airmdih6hzw116'
-  let {opened,boot=false,ledger,auth,cache,status='',prefs,history,failures=0,retryAt=0,rateLimitUntil=0}=await db.get(
-    ['opened','boot','ledger','auth','cache','status','prefs','history','failures','retryAt','rateLimitUntil'])
+  let {expired:needsLogin,opened,boot=false,ledger,auth,cache,status='',prefs,history,failures=0,retryAt=0,rateLimitUntil=0}=await db.get(
+    ['expired','opened','boot','ledger','auth','cache','status','prefs','history','failures','retryAt','rateLimitUntil'])
   if(!validPrefs(prefs,auth?.uid))prefs=undefined
   if(!auth||cache?.uid!==auth.uid||!Array.isArray(cache?.channels)||!Number.isFinite(cache.at))cache=undefined
   if(action==='configure'&&validPrefs(input,auth?.uid)){
@@ -35,7 +35,7 @@ async function run(action:string,input?:Preferences):Promise<View>{
   }
   if(action==='disconnect'){
     const old=auth
-    await db.remove(['opened','boot','ledger','auth','cache','status','prefs','history','retryAt','failures'])
+    await db.remove(['expired','opened','boot','ledger','auth','cache','status','prefs','history','retryAt','failures'])
     auth=undefined;cache=undefined;status=''
     if(old)try{await revoke(old)}catch{status='Disconnected locally. Check Twitch Connections to revoke access.'}
     return view()
@@ -62,17 +62,20 @@ async function run(action:string,input?:Preferences):Promise<View>{
 
       const next=await authorize(client,redirect,url=>chrome.identity.launchWebAuthFlow({url,interactive:true}))
       try{auth=await validate(next)}catch(e){await revoke(next).catch(()=>{});throw e}
-      await db.set({auth})
+      await db.set({auth,expired:false,status:''})
+      status=''
     }
     if(!auth){
-      if(action==='open')status=''
+      if(needsLogin)status='Expired'
+      else if(action==='open')status=''
       return view()
     }
     if(action==='startup'||action==='install'||action==='validate'||!auth.checked||Date.now()-auth.checked>=3500000||auth.expires&&auth.expires<Date.now()+60000){
       try{await validate(auth)}
       catch(e){if(!expired(e))throw e;auth=await rotate(auth)}
       if(auth.expires&&auth.expires<Date.now()+60000)auth=await rotate(auth)
-      await db.set({auth})
+      if(action==='validate'&&(status==='Network failure'||status==='API failure'))status=''
+      await db.set({auth,status})
     }
     if(action==='validate'||action==='startup'&&Date.now()<retryAt)return view()
     if(['open','startup','poll','install'].includes(action)){
@@ -109,6 +112,7 @@ async function run(action:string,input?:Preferences):Promise<View>{
     }
     if(expired(e)){
       auth=undefined;cache=undefined;status=action==='connect'?'Sign-in failed. Check the redirect URL registered in Twitch.':'Expired'
+      if(action!=='connect')await db.set({expired:true})
       await db.remove(['opened','boot','ledger','auth','cache','prefs','history','retryAt','failures'])
     }
     if(auth&&action!=='validate'){
@@ -119,7 +123,7 @@ async function run(action:string,input?:Preferences):Promise<View>{
 }
 
 async function reconcile(){
-  const {auth,prefs,cache}=await db.get(['auth','prefs','cache'])
+  const {auth,prefs,cache,expired}=await db.get(['auth','prefs','cache','expired'])
   const config=validPrefs(prefs,auth?.uid)?prefs:undefined
   const version=Number(globalThis.navigator?.userAgent.match(/Chrome\/(\d+)/)?.[1]??120)
   const target=periods[config?.mode??0]??1
@@ -133,7 +137,7 @@ async function reconcile(){
   const hidden=new Set(config?.hidden)
   const count=config?.badge&&cache?.uid===config.uid&&Array.isArray(cache.channels)
     ?cache.channels.filter(c=>c.stream&&!hidden.has(c.id)).length:null
-  await chrome.action.setBadgeText({text:count===null?'':String(count)})
+  await chrome.action.setBadgeText({text:expired&&!auth?'!':count===null?'':String(count)})
 }
 let queue=ready.then(async()=>{
   if(!await chrome.alarms.get('validate'))await chrome.alarms.create('validate',{periodInMinutes:55})

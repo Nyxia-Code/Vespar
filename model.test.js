@@ -96,7 +96,7 @@ test('independent settings survive stale dialog saves',()=>{
   assert.deepEqual(next.pins,[7])
 })
 
-import {accountState} from './src/state.ts'
+import {accountState,clearSavedExtras} from './src/state.ts'
 import {useChannels} from './src/model.ts'
 test('combined filters exclude hidden matches and distinguish offline favorites',()=>{
   const s=initial()
@@ -198,4 +198,45 @@ test('restore reconciles changed follows and rejects foreign references',()=>{
   assert.deepEqual(out.groups,s.groups.map(g=>({...g,sort:undefined,closed:false,notify:false,only:false})))
   file.data.hidden=[501]
   assert.throws(()=>restore(file,'demo',s))
+})
+test('missing follows retain account data through save and group reorder',()=>{
+ const db=new Map(),store={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
+ try{
+  useChannels([{id:9}])
+  const s=initial()
+  for(const k of ['pins','favorites','hidden','alerts','auto','muted'])s[k]=[9]
+  s.info[9]={nick:'x',note:'keep'}
+  s.groups=[{name:'A',ids:[9],color:'#aaaaaa',icon:'Orbit'},{name:'B',ids:[],color:'#bbbbbb',icon:'Orbit'}]
+  store.setItem('a',JSON.stringify(s))
+  useChannels([])
+  const absent=accountState(store,'a')
+  absent.groups.reverse();absent.groups[1].name='C'
+  store.setItem('a',JSON.stringify(absent))
+  useChannels([{id:9}])
+  const back=accountState(store,'a')
+  assert.deepEqual(back.info,s.info)
+  for(const k of ['pins','favorites','hidden','alerts','auto','muted'])assert.deepEqual(back[k],[9])
+  assert.deepEqual(back.groups.map(g=>g.ids),[[],[9]])
+  store.setItem('a',JSON.stringify(initial()))
+  clearSavedExtras(store,'a')
+  assert.deepEqual(accountState(store,'a').info,{})
+ }finally{useChannels()}
+})
+test('v2 requires the frozen 1.0.0 field set, not later defaults',async()=>{
+ const {requiredV2}=await import('./src/state.ts')
+ const file=backup(initial(),'owner')
+ assert.ok(requiredV2.every(k=>Object.hasOwn(file.data,k)))
+ assert.equal(requiredV2.includes('futureSetting'),false)
+ assert.doesNotThrow(()=>restore(file,'owner',initial()))
+ delete file.data.pins
+ assert.throws(()=>restore(file,'owner',initial()))
+})
+test('damaged missing-channel data does not block account preferences or reset',()=>{
+ const db=new Map([['a',JSON.stringify(initial())],['a-orphans','{'],['a-recovery','old'],['b-orphans','other']])
+ const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
+ assert.deepEqual(accountState(storage,'a').pins,initial().pins)
+ clearSavedExtras(storage,'a')
+ assert.equal(db.has('a-orphans'),false)
+ assert.equal(db.has('a-recovery'),false)
+ assert.equal(db.get('b-orphans'),'other')
 })

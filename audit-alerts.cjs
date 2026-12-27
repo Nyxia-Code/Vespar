@@ -26,7 +26,7 @@ async function run(){
       await worker.evaluate(async()=>{
         const at=Date.now()
         await chrome.storage.local.set({auth:{uid:'7',token:'fixture',client:'fixture',checked:at},
-          cache:{uid:'7',at,metadataAt:at,profilesAt:at,name:'Test',channels:[]}})
+          cache:{uid:'7',at,metadataAt:at,profilesAt:at,name:'Test',channels:[{id:5,login:'five',name:'Five',followed:at,game:'',title:'',language:''}]}})
         self.events=[]
         const create=chrome.notifications.create.bind(chrome.notifications)
         chrome.notifications.create=async(id,options)=>{

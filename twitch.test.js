@@ -53,7 +53,7 @@ test('pagination, 100-user batching, cache, deduplication, 2100 channels and sta
    const start=performance.now()
    assert.equal(select(s).length,2100)
    console.log('2100-channel sort in ms',Math.round(performance.now()-start))
-   const storage={getItem:()=>JSON.stringify({...s,pins:[500001,500002]})}
+   const storage={getItem:k=>k==='test'?JSON.stringify({...s,pins:[500001,500002]}):null,setItem(){}}
    useChannels(first.channels.slice(2))
    assert.deepEqual(accountState(storage,'test').pins,[500002])
  }finally{useChannels()}
@@ -211,4 +211,18 @@ test('timeouts preserve prior cached stream data and fail without retry loops',a
   await assert.rejects(snapshot(session,previous),/Network failure/)
   assert.deepEqual(previous,before)
   assert.equal(requests,1)
+})
+test('invalid rows do not discard valid follows or streams',async t=>{
+ const date=new Date().toISOString()
+ t.mock.method(globalThis,'fetch',async url=>url.includes('/users?')?response({data:[{id:'7',display_name:'Owner'}]}):
+ url.includes('/channels/')?response({total:3,data:[null,{broadcaster_id:'3',broadcaster_login:'',followed_at:date},{broadcaster_id:'4',broadcaster_login:'good',followed_at:date}]}):
+ response({data:[{},null,{id:'1',user_id:'4',viewer_count:1,started_at:date},{user_id:'4'}]}))
+ const {channels}=await snapshot(session)
+ assert.equal(channels.length,1)
+ assert.equal(channels[0].stream.id,'1')
+})
+test('newly followed live channel is a baseline',()=>{
+ const live={uid:'1',at:2,channels:[{id:2,stream:{id:'s',start:1}}]}
+ assert.deepEqual(transitions({...live,channels:[]},live).started,[])
+ assert.deepEqual(transitions({...live,channels:[{id:2}]},live).started,[2])
 })

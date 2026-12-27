@@ -5,14 +5,14 @@ import {accountState,normalize} from './src/state.ts'
 import {rules} from './src/alerts.ts'
 import {automation} from './src/auto.ts'
 import {requestView,persist} from './src/account.ts'
-let store={},receive,removed,alarms={},calls=0
+let alarm,store={},receive,removed,alarms={},calls=0
 const event={addListener(){}}
 const session=()=>({uid:'1',token:'mock',client:'mock',checked:Date.now()})
 const send=(action,prefs)=>new Promise(resolve=>receive({action,prefs},{url:'settings.html'},resolve))
 globalThis.chrome={
  storage:{local:{async setAccessLevel(){},async get(){return structuredClone(store)},
  async set(data){Object.assign(store,structuredClone(data))},async remove(keys){keys.forEach(k=>delete store[k])}}},
- alarms:{async get(k){return alarms[k]},async create(k,v){alarms[k]=v},async clear(k){delete alarms[k]},onAlarm:event},
+ alarms:{async get(k){return alarms[k]},async create(k,v){alarms[k]=v},async clear(k){delete alarms[k]},onAlarm:{addListener(fn){alarm=fn}}},
  action:{async setBadgeText(){}},permissions:{onAdded:event,onRemoved:{addListener(fn){removed=fn}},async contains(){return false}},
  runtime:{getURL:x=>x,onStartup:event,onInstalled:event,onMessage:{addListener(fn){receive=fn}},sendMessage:m=>send(m.action)},
  identity:{getRedirectURL:()=> 'https://test.chromiumapp.org/twitch',async launchWebAuthFlow({url}){
@@ -74,4 +74,26 @@ test('authorized without a snapshot never writes guest preferences',async()=>{
  store={auth:session()}
  globalThis.localStorage={getItem:()=>null,setItem:()=>assert.fail('guest write')}
  await requestView('cached');persist(initial());useChannels()
+})
+test('expired session remains visible across opens until disconnect',async()=>{
+ store={auth:session()}
+ let badge
+ chrome.action.setBadgeText=async({text})=>{badge=text}
+ globalThis.fetch=async()=>new Response(null,{status:401})
+ assert.equal((await send('refresh')).status,'Expired')
+ assert.equal((await send('open')).status,'Expired')
+ assert.equal(badge,'!')
+ await send('disconnect')
+ assert.equal(badge,'')
+ assert.equal(store.expired,undefined)
+})
+test('hourly validation clears only transient status without changing rate limits',async()=>{
+ globalThis.fetch=async()=>Response.json({client_id:'mock',user_id:'1',scopes:['user:read:follows']})
+ for(const status of ['Network failure','API failure','Rate limited']){
+  store={auth:session(),status,rateLimitUntil:123}
+  alarm({name:'validate'})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(store.status,status==='Rate limited'?status:'')
+  assert.equal(store.rateLimitUntil,123)
+ }
 })

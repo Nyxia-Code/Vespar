@@ -42,11 +42,16 @@ export function normalize(value:unknown,backup=false):State{
   d.sort=canonical(d.sort);d.secondary=canonical(d.secondary)
   d.last=d.last.slice(0,100)
   ensure(Array.isArray(d.groups))
+  const gids=new Set<string>()
   d.groups=d.groups.map(g=>{
     ensure(typeof g.name==='string'&&g.name.trim()&&typeof g.color==='string'&&/^#[a-f0-9]{6}$/i.test(g.color)&&symbols.includes(g.icon))
     ensure(g.sort===undefined||order(g.sort))
     for(const flag of [g.closed,g.only,g.notify])ensure(flag===undefined||typeof flag==='boolean')
-    return {name:g.name.trim().slice(0,40),ids:ids(g.ids),color:g.color,icon:g.icon,sort:g.sort===undefined?undefined:canonical(g.sort),closed:!!g.closed,only:!!g.only,notify:!!g.notify}
+    if(g.gid!==undefined){
+      ensure(typeof g.gid==='string'&&/^[a-f0-9-]{36}$/i.test(g.gid)&&!gids.has(g.gid))
+      gids.add(g.gid)
+    }
+    return {...(g.gid?{gid:g.gid}:{}),name:g.name.trim().slice(0,40),ids:ids(g.ids),color:g.color,icon:g.icon,sort:g.sort===undefined?undefined:canonical(g.sort),closed:!!g.closed,only:!!g.only,notify:!!g.notify}
   })
   ensure(d.info&&d.live&&!Array.isArray(d.info)&&!Array.isArray(d.live))
   d.info=Object.fromEntries(Object.entries(d.info).map(([k,v])=>{
@@ -84,6 +89,38 @@ export function merge(base:State,local:State,current:State){
   return normalize(current)
 }
 
+type Orphan={flags:string[],groups:string[],info?:State['info'][number]}
+function orphans(storage:Storage,key:string):Record<string,Orphan>{
+  const raw=storage.getItem(key+'-orphans')
+  if(!raw)return {}
+  try{return parseOrphans(raw)}
+  catch{
+    storage.setItem(key+'-orphans-recovery',raw)
+    storage.removeItem(key+'-orphans')
+    return {}
+  }
+}
+export function clearSavedExtras(storage:Storage,key:string){
+  for(const suffix of ['-recovery','-orphans','-orphans-recovery'])storage.removeItem(key+suffix)
+}
+function parseOrphans(raw:string):Record<string,Orphan>{
+  const entries=JSON.parse(raw)
+  ensure(entries&&typeof entries==='object'&&!Array.isArray(entries))
+  for(const [id,row] of Object.entries<Orphan>(entries)){
+    ensure(Number.isSafeInteger(+id)&&String(+id)===id&&Array.isArray(row.flags)&&Array.isArray(row.groups))
+  }
+  return entries
+}
+// Only discard restored entries after saving the active preferences.
+export function pruneReturned(storage:Storage,key:string){
+  const stash=orphans(storage,key)
+  const returned=Object.keys(stash).filter(id=>byId.has(+id))
+  if(!returned.length)return
+  for(const id of returned)delete stash[id]
+  if(Object.keys(stash).length)storage.setItem(key+'-orphans',JSON.stringify(stash))
+  else storage.removeItem(key+'-orphans')
+}
+
 export function accountState(storage:Storage,key:string):State{
   const raw=storage.getItem(key)
   if(!raw)return initial()
@@ -94,6 +131,33 @@ export function accountState(storage:Storage,key:string):State{
   try{data=JSON.parse(raw)}catch{preserve();return initial()}
   if(!data||typeof data!=='object'||Array.isArray(data)){preserve();return initial()}
   const keep=(id:number)=>byId.has(id)
+  const stash=orphans(storage,key)
+  const removed:Record<number,Orphan>={}
+  const entry=(id:number)=>removed[id]??={flags:[],groups:[]}
+  const absent=(id:number)=>Number.isSafeInteger(id)&&id>=0&&!keep(id)
+  const flags=['pins','favorites','hidden','auto','alerts','muted']
+  for(const field of flags)if(Array.isArray(data[field])){
+    for(const id of data[field])if(absent(id))entry(id).flags.push(field)
+  }
+  if(data.info&&typeof data.info==='object')for(const id of Object.keys(data.info)){
+    if(absent(+id)&&String(+id)===id)entry(+id).info=data.info[id]
+  }
+  const groups:State['groups']=Array.isArray(data.groups)?data.groups:[]
+  let migrated=false
+  for(const g of groups)if(Array.isArray(g?.ids)){
+    for(const id of g.ids)if(absent(id)){
+      if(!g.gid){g.gid=crypto.randomUUID();migrated=true}
+      entry(id).groups.push(g.gid)
+    }
+  }
+  if(migrated)storage.setItem(key,JSON.stringify(data))
+  if(Object.keys(removed).length)storage.setItem(key+'-orphans',JSON.stringify({...stash,...removed}))
+  for(const [id,row] of Object.entries(stash)){
+    if(!keep(+id)||Array.isArray(data.manual)&&data.manual.includes(+id))continue
+    for(const field of flags)if(row.flags.includes(field)&&Array.isArray(data[field])&&!data[field].includes(+id))data[field].push(+id)
+    if(row.info&&data.info&&typeof data.info==='object')data.info[id]=row.info
+    for(const g of groups)if(g?.gid&&row.groups.includes(g.gid)&&Array.isArray(g.ids)&&!g.ids.includes(+id))g.ids.push(+id)
+  }
   for(const field of ['manual','pins','favorites','hidden','auto','alerts','muted']){
     if(Array.isArray(data[field]))data[field]=data[field].filter(keep)
   }
@@ -118,6 +182,13 @@ export function backup(s:State,account:string){
   const {live,clock,last,step,state,...data}=normalize(s)
   return {version:2,account,data:structuredClone(data)}
 }
+// Frozen 1.0.0 export fields. Later preferences inherit initial() defaults.
+export const requiredV2=Object.freeze((
+  'schemaVersion theme cardSize thumbnails compact motion labels offPins badge notify desktop notifyAll notifyFavorites '+
+  'notifyPins muted quiet sound tone enableAuto autoEnabled autoBackground autoQuiet from to volume cooldown limit '+
+  'interval startup size tab home sort secondary pins favorites hidden alerts auto manual groups info priority offline '+
+  'preview showTitle showGame viewers uptime avatars dots background'
+).split(' '))
 export function restore(input:unknown,account:string,current:State){
   ensure(input&&typeof input==='object')
   const {version,account:owner,data}=input as ReturnType<typeof backup>
@@ -126,7 +197,7 @@ export function restore(input:unknown,account:string,current:State){
   if(version===1)ensure(data.schemaVersion===undefined||data.schemaVersion===1)
   if(version===2){
     ensure(owner===account&&data.schemaVersion===2)
-    for(const k of Object.keys(backup(initial(),account).data))ensure(Object.hasOwn(data,k))
+    for(const k of requiredV2)ensure(Object.hasOwn(data,k))
   }
   // Validate saved references against the original roster before reconciling it.
   const original=data.manual

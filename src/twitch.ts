@@ -68,12 +68,11 @@ async function pages(s:Session,path:string,params:URLSearchParams){
     const res=await request('https://api.twitch.tv/helix/'+path+'?'+params,{headers:{Authorization:'Bearer '+s.token,'Client-Id':s.client}})
     const page=await res.json()
     check(Array.isArray(page.data)&&(page.pagination===undefined||page.pagination&&typeof page.pagination==='object'&&!Array.isArray(page.pagination)))
-    if(path==='streams/followed')for(const row of page.data)check(/^\d+$/.test(row.user_id)&&row.id)
     rows.push(...page.data)
     const after=page.pagination?.cursor
     if(after===undefined||after===''){
       if(path==='channels/followed'&&page.total!==undefined)check(rows.length>=page.total)
-      return rows
+      return rows.filter(row=>row&&typeof row==='object'&&!Array.isArray(row))
     }
     check(typeof after==='string'&&!seen.has(after))
     seen.add(after);params.set('after',after)
@@ -88,8 +87,8 @@ export async function snapshot(s:Session,prev?:Snapshot,full=false):Promise<Snap
   })))
   const profiles=new Map<number,string>()
   if(cached&&at-cached.profilesAt<86400000)for(const c of cached.channels)profiles.set(c.id,c.picture??'')
-  const unique=new Map(follows.map(c=>[c.id,c]))
-  for(const c of unique.values())check(Number.isSafeInteger(c.id)&&c.id>0&&/^[a-z0-9_]+$/i.test(c.login||'')&&Number.isFinite(c.followed))
+  const valid=follows.filter(c=>Number.isSafeInteger(c.id)&&c.id>0&&/^[a-z0-9_]{1,25}$/i.test(c.login||'')&&Number.isFinite(c.followed))
+  const unique=new Map(valid.map(c=>[c.id,c]))
   const ids=[...unique.keys()].filter(id=>!profiles.has(id))
   let name=cached?.name||'',picture=cached?.picture||''
   if(!reuse||ids.length){
@@ -104,7 +103,11 @@ export async function snapshot(s:Session,prev?:Snapshot,full=false):Promise<Snap
     }
     check(name)
   }
-  const streams=new Map((await pages(s,'streams/followed',params())).map(r=>[Number(r.user_id),r]))
+  const streams=new Map((await pages(s,'streams/followed',params())).filter(r=>
+    /^\d+$/.test(str(r.user_id))&&str(r.id)&&Number.isFinite(Date.parse(str(r.started_at)))&&
+    Number.isSafeInteger(r.viewer_count)&&Number(r.viewer_count)>=0&&
+    (r.user_login===undefined||/^[a-z0-9_]{1,25}$/i.test(str(r.user_login)))
+  ).map(r=>[Number(r.user_id),r]))
   const channels=Array.from(unique.values(),c=>{
     const r=streams.get(c.id)
     const ch:Channel={id:c.id,name:c.name,login:c.login,followed:c.followed,picture:profiles.get(c.id),game:'',title:'',language:''}

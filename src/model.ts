@@ -18,7 +18,7 @@ export function useChannels(data?:Channel[]){
   channels=data??fixtures
   byId=new Map(channels.map(c=>[c.id,c]))
 }
-export type Group={ids:number[],name:string,color:string,icon:string,only?:boolean,sort?:number,closed?:boolean,notify?:boolean}
+export type Group={gid?:string,ids:number[],name:string,color:string,icon:string,only?:boolean,sort?:number,closed?:boolean,notify?:boolean}
 export const states=['Connected','First launch','Disconnected','Connecting','Loading','Nobody live','No follows','Network failure','API failure','Rate limited','Expired','Cached offline']
 export const symbols=['Orbit','Moon','Gamepad2','Music','Heart','Sparkles']
 export const choices={theme:['Purple pearl','Midnight','High contrast'],cardSize:['Standard','Roomy'],tone:Object.keys(patterns),home:['Last used',...tabs],sort:sorts,secondary:sorts,state:states,interval:['Balanced · 60s','Performance · 30s','Efficiency · 2m','Battery saver \u00b7 5m','Manual'],size:['Standard','Large'],startup:['Ignore existing streams','Include existing streams']}

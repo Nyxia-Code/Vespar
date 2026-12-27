@@ -19,6 +19,7 @@ export type History={
 }
 export function transitions(prev:Snapshot|undefined,next:Snapshot,history?:History):History{
   const prior=prev?.uid===next.uid?prev:undefined
+  const followed=new Set(prior?.channels.map(c=>c.id))
   const live=new Map(prior?.channels.flatMap(c=>c.stream?[[c.id,c.stream.id+'@'+c.stream.start] as const]:[]))
   const result:History={uid:next.uid,at:next.at,seen:{},started:[],ended:[]}
   const known=history?.uid===next.uid?history.seen:{}
@@ -31,7 +32,7 @@ export function transitions(prev:Snapshot|undefined,next:Snapshot,history?:Histo
     }
     const key=stream.id+'@'+stream.start
     result.seen[id]=key
-    if(prior&&previous!==key)result.started.push(id)
+    if(prior&&(followed.has(id)||known[id]!==undefined)&&previous!==key)result.started.push(id)
   }
   return result
 }
