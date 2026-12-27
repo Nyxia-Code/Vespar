@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {authorize,validate,snapshot,scope} from './src/twitch.ts'
-import {useChannels,initial,select} from './src/model.ts'
-import {accountState} from './src/state.ts'
+import {authorize,validate,snapshot,scope} from '../../src/twitch.ts'
+import {useChannels,initial,select} from '../../src/model.ts'
+import {accountState} from '../../src/state.ts'
 const client='5p2y62vjg6i0xbu4airmdih6hzw116',redirect='https://example.chromiumapp.org/twitch'
 const session={client,token:crypto.randomUUID(),uid:'7'}
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status})
@@ -97,7 +97,7 @@ test('worker connects with PKCE, isolates tokens, caches, refreshes, revokes and
   batches++
   return response({data:[]},rate?429:200)
  })
- await import('./src/worker.ts')
+ await import('../../src/worker.ts')
  const sender={url:'chrome-extension://test/settings.html'}
  const run=action=>new Promise(resolve=>listener({action},sender,resolve))
  assert.equal(listener({action:'connect'},{url:'https://invalid.test'},()=>{}),false)
@@ -144,7 +144,7 @@ test('worker connects with PKCE, isolates tokens, caches, refreshes, revokes and
  delete globalThis.chrome
 })
 
-import {periods,due,retryTime,transitions} from './src/monitor.ts'
+import {periods,due,retryTime,transitions} from '../../src/monitor.ts'
 test('all refresh modes handle a missed alarm after sleep without catch-up polling',()=>{
   assert.deepEqual(periods,[1,.5,2,5,0])
   for(const [mode,period] of periods.entries()){

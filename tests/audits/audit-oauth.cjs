@@ -1,4 +1,4 @@
-const buildPaths=require('./paths.cjs')
+const buildPaths=require('../../scripts/paths.cjs')
 const defaultFolders=buildPaths.managed?[buildPaths.dist,buildPaths.github]:[buildPaths.github]
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')

@@ -6,9 +6,9 @@ import subprocess
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import tempfile
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[2]
 paths = json.loads(subprocess.check_output(
-    ['node', '-p', "JSON.stringify(require('./paths.cjs'))"], cwd=root))
+    ['node', '-p', "JSON.stringify(require('./scripts/paths.cjs'))"], cwd=root))
 version = json.loads((root / 'package.json').read_text())['version']
 out = Path(paths['releases'])
 out.mkdir(parents=True, exist_ok=True)
@@ -17,7 +17,7 @@ for kind, label in [('github', 'GitHub'), ('store', 'ChromeStore')]:
     folder = Path(paths[kind])
     flags = ['--store'] if kind == 'store' else []
     def audit(directory):
-        subprocess.run(['node', 'audit-package.cjs', str(directory), *flags], cwd=root, check=True)
+        subprocess.run(['node', 'tests/audits/audit-package.cjs', str(directory), *flags], cwd=root, check=True)
     audit(folder)
     target = out / f'Vespar-{version}-{label}.zip'
     with tempfile.TemporaryDirectory(dir=out) as scratch:

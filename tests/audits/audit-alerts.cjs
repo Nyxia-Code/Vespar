@@ -5,7 +5,7 @@ async function run(){
   // Isolated fixture declares notifications at install so no user prompt is automated.
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'vespar-alerts-'))
   try{
-    fs.cpSync(process.env.VESPAR_QA_DIR||require('./paths.cjs').dist,folder,{recursive:true})
+    fs.cpSync(process.env.VESPAR_QA_DIR||require('../../scripts/paths.cjs').dist,folder,{recursive:true})
     const file=path.join(folder,'manifest.json')
     const manifest=JSON.parse(fs.readFileSync(file))
     assert.deepEqual(manifest.optional_permissions,['notifications'])

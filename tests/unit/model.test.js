@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {select,initial,refresh,move,toggle,sorts} from './src/model.ts'
+import {select,initial,refresh,move,toggle,sorts} from '../../src/model.ts'
 test('all sort modes stable and unique',()=>{
   const s=initial()
   s.tab='Following'
@@ -40,8 +40,8 @@ test('strict priority disabled and offline favorites',()=>{
   assert.equal(select(s).length,3)
 })
 
-import {loadState,normalize,merge} from './src/state.ts'
-import {liveCount} from './src/model.ts'
+import {loadState,normalize,merge} from '../../src/state.ts'
+import {liveCount} from '../../src/model.ts'
 import {existsSync} from 'node:fs'
 test('only built UI is loadable, source has no manifest',()=>{
   assert.equal(existsSync('src/manifest.json'),false)
@@ -96,8 +96,8 @@ test('independent settings survive stale dialog saves',()=>{
   assert.deepEqual(next.pins,[7])
 })
 
-import {accountState,clearSavedExtras} from './src/state.ts'
-import {useChannels} from './src/model.ts'
+import {accountState,clearSavedExtras} from '../../src/state.ts'
+import {useChannels} from '../../src/model.ts'
 test('combined filters exclude hidden matches and distinguish offline favorites',()=>{
   const s=initial()
   s.tab='Following'
@@ -140,7 +140,7 @@ test('preferences follow Twitch IDs across renames and remain account scoped',()
   }finally{useChannels()}
 })
 
-import {orderedMembers,liveCount as groupCount} from './src/model.ts'
+import {orderedMembers,liveCount as groupCount} from '../../src/model.ts'
 test('bulk edit retains manual order without mutating other memberships',()=>{
   const previous=[9,4,2]
   assert.deepEqual(orderedMembers(previous,[2,3,9,6]),[9,2,3,6])
@@ -166,7 +166,7 @@ test('overlapping groups have independent ordering, visibility and live counts',
   assert.equal(groupCount(s,b.ids),0)
 })
 
-import {backup,restore} from './src/state.ts'
+import {backup,restore} from '../../src/state.ts'
 test('v1 migration keeps layout and preview privacy, rejects unknown versions',()=>{
   const old=normalize({schemaVersion:1,compact:true,preview:false})
   assert.equal(old.thumbnails,false)
@@ -223,7 +223,7 @@ test('missing follows retain account data through save and group reorder',()=>{
  }finally{useChannels()}
 })
 test('v2 requires the frozen 1.0.0 field set, not later defaults',async()=>{
- const {requiredV2}=await import('./src/state.ts')
+ const {requiredV2}=await import('../../src/state.ts')
  const file=backup(initial(),'owner')
  assert.ok(requiredV2.every(k=>Object.hasOwn(file.data,k)))
  assert.equal(requiredV2.includes('futureSetting'),false)

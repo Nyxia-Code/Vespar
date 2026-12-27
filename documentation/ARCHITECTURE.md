@@ -1,6 +1,6 @@
 # Vespar architecture
 
-The Manifest V3 popup and settings page share a TypeScript entry point, DOM rendering and local CSS. TypeScript checks the source. Rolldown bundles the UI and worker directly. The build copies static assets, embeds the icon sprite and includes an offline privacy policy. See [release packaging](store/RELEASE.md).
+The Manifest V3 popup and settings page share a TypeScript entry point, DOM rendering and local CSS. TypeScript checks the source. Rolldown bundles the UI and worker directly. The build copies static assets, embeds the icon sprite and includes an offline privacy policy. See [release packaging](../store/RELEASE.md).
 
 ## Account and storage
 

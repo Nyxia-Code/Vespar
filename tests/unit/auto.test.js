@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {automation,plan,tabLogin,openStreams} from './src/auto.ts'
-import {normalize} from './src/state.ts'
-import {rules} from './src/alerts.ts'
-import {transitions} from './src/monitor.ts'
+import {automation,plan,tabLogin,openStreams} from '../../src/auto.ts'
+import {normalize} from '../../src/state.ts'
+import {rules} from '../../src/alerts.ts'
+import {transitions} from '../../src/monitor.ts'
 const uid='7'
 function fixture(){
   const s=normalize({auto:[1,2,3],autoEnabled:true})
