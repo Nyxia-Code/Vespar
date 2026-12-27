@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const folder=process.argv[2]||require('./paths.cjs').github
 const files=fs.readdirSync(folder,{recursive:true,withFileTypes:true}).filter(f=>!f.isDirectory()).map(f=>path.relative(folder,path.join(f.parentPath,f.name)).split(path.sep).join('/'))
-const expected='assets/app.css assets/app.js assets/monitor.js chime.html chime.js icon.png icon16.png icon32.png icon48.png icons.svg Lucide-LICENSE.txt manifest.json mark.svg popup.html privacy.txt settings.html tones.js worker.js'.split(' ')
+const expected='assets/app.css assets/app.js assets/monitor.js chime.html chime.js icon.png icon16.png icon32.png icon48.png icons.svg Lucide-LICENSE.txt LICENSE.txt manifest.json mark.svg popup.html privacy.txt settings.html tones.js worker.js'.split(' ')
 assert.deepEqual(files.sort(),expected.sort())
 const read=f=>fs.readFileSync(path.join(folder,f),'utf8')
 const m=JSON.parse(read('manifest.json'))

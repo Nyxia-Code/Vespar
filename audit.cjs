@@ -96,7 +96,17 @@ await p.reload()
 await p.waitForSelector('article')
 assert.equal(await p.getAttribute('[data-act="favorites:98989898"]','aria-pressed'),'true')
 assert.ok((await p.innerText('.stats')).includes('160,001'))
-await p.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'account recovery'})))
+async function failRender(){
+ await p.evaluate(()=>{
+  const main=document.querySelector('main')
+  Object.defineProperty(main,'innerHTML',{configurable:true,set(){
+   delete main.innerHTML
+   throw Error('forced render failure')
+  }})
+  document.querySelector('[data-act="tab:3"]').click()
+ })
+}
+await failRender()
 assert.equal(await p.innerText('#recover'),'Reload Vespar')
 await p.click('#recover')
 await p.waitForSelector('article')
@@ -308,7 +318,7 @@ await click('menu:0')
 await click('hidden:0')
 assert.equal(await n(),17)
 assert.equal(await p.innerText('.pill'),'17 live')
-await p.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'forced failure'})))
+await failRender()
 await p.click('#recover')
 await p.waitForSelector('article')
 assert.equal(await n(),18)
